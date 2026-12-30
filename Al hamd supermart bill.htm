@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALHAMAD SUPER MART</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:14px}
+header{text-align:center;padding:24px 8px 18px;border-bottom:3px solid #e32636;margin-bottom:18px}
+.brand{font-size:clamp(30px,8vw,43px);font-weight:900;color:#f03847;letter-spacing:1px}
+.sub{font-size:20px;font-weight:700;margin-top:5px}.muted{color:#aaa;font-size:13px}
+h2{font-size:18px;margin:0 0 14px}
+.card{background:#222;border:1px solid #393939;border-radius:15px;padding:16px;margin:14px 0}
+.micwrap{text-align:center;padding:10px 0 4px}
+#mic{width:82px;height:82px;border:0;border-radius:50%;background:#e32636;color:#fff;font-size:34px;cursor:pointer;box-shadow:0 5px 18px #0008}
+#mic.listening{background:#a80f1b;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 12px #e326362b}}
+#status{min-height:38px;text-align:center;margin:12px 0 2px;color:#ffb3b9;font-size:13px;line-height:1.5}
+.tip{text-align:center;color:#aaa;font-size:12px;line-height:1.6}
+table{width:100%;border-collapse:collapse}th,td{padding:11px 4px;border-bottom:1px solid #414141;text-align:right;font-size:14px}
+th{font-size:12px;color:#aaa}td:last-child,th:last-child{text-align:left;direction:ltr}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-weight:bold}
+.amount{font-size:28px;color:#ff4856;direction:ltr}
+#printer{width:100%;background:#e32636;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:bold;margin-top:17px;cursor:pointer}
+.empty{text-align:center;color:#999;padding:22px 5px}
+.remove{background:none;border:0;color:#ff7a83;font-size:19px;cursor:pointer;padding:0 8px}
+.smallnote{font-size:11px;color:#999;line-height:1.6;margin-top:12px}
+@media print{body{background:#fff;color:#000}main{padding:0}header{border-color:#000;margin:0 0 8px;padding:8px}.brand{color:#000}.sub,.muted,h2{color:#000}.card{background:#fff;border:0;padding:5px;margin:4px 0}#voiceCard,#printer,.remove,.smallnote{display:none!important}th,td{color:#000;border-color:#bbb}.amount{color:#000}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">ALHAMAD</div>
+ <div class="sub">SUPER MART</div>
+ <div class="muted">Voice Billing System</div>
+</header>
+<section class="card" id="voiceCard">
+ <h2>Awaz se bill banayein</h2>
+ <div class="micwrap"><button id="mic" aria-label="Mic">🎙</button></div>
+ <div id="status">Mic dabayein aur saman, quantity aur rate bol dein.</div>
+ <div class="tip">Misal: “Ek kilo cheeni 130 rupay, do kilo ghee 1050 rupay”</div>
+</section>
+<section class="card">
+ <h2>Aap ka bill</h2>
+ <table>
+  <thead><tr><th>Saman</th><th>Quantity</th><th>Rate</th><th>Raqam</th><th></th></tr></thead>
+  <tbody id="rows"><tr><td colspan="5" class="empty">Abhi bill khali hai. Mic dabakar bolna shuru karein.</td></tr></tbody>
+ </table>
+ <div class="total"><span>Grand Total</span><span class="amount" id="total">Rs. 0</span></div>
+ <button id="printer">🖨 Bill Print Karein</button>
+ <div class="smallnote">Print ke liye pehle phone ki Bluetooth Settings mein printer pair karein. Print button dabane par print window khulegi; wahan apna printer select karein. Kuch Bluetooth thermal printers ko unki apni app ya compatible printing support chahiye hoti hai.</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let items=[];
+const fmt=n=>Number(n).toLocaleString('en-PK',{maximumFractionDigits:2});
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ $('rows').innerHTML=items.length?items.map((x,i)=>`<tr><td>${safe(x.name)}</td><td>${fmt(x.qty)} ${safe(x.unit)}</td><td>${fmt(x.price)}</td><td>${fmt(x.qty*x.price)}</td><td><button class="remove" title="Remove item" onclick="removeItem(${i})">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Abhi bill khali hai. Mic dabakar bolna shuru karein.</td></tr>';
+ $('total').textContent='Rs. '+fmt(items.reduce((a,x)=>a+x.qty*x.price,0));
+}
+function removeItem(i){items.splice(i,1);render()}
+function add(name,qty,unit,price){if(!name||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)return false;items.push({name,qty,unit,price});render();return true}
+$('printer').onclick=()=>{if(!items.length){$('status').textContent='Pehle mic se saman kahein, phir bill print karein.';return}window.print()};
+
+// Normalize Urdu, Devanagari and Roman Urdu number words into numbers.
+const numWords={
+ 'ek':1,'aik':1,'one':1,'ایک':1,'एक':1,
+ 'do':2,'two':2,'دو':2,'दो':2,
+ 'teen':3,'three':3,'تین':3,'तीन':3,
+ 'char':4,'four':4,'چار':4,'चार':4,
+ 'panch':5,'paanch':5,'five':5,'پانچ':5,'पांच':5,'पाँच':5,
+ 'chay':6,'che':6,'six':6,'چھ':6,'छह':6,
+ 'saat':7,'seven':7,'سات':7,'सात':7,
+ 'aath':8,'eight':8,'آٹھ':8,'आठ':8,
+ 'nau':9,'nine':9,'نو':9,'नौ':9,
+ 'das':10,'ten':10,'دس':10,'दस':10,
+ 'aadha':0.5,'half':0.5,'آدھا':0.5,'आधा':0.5
+};
+const unitMap={
+ 'kilo':'kg','kilogram':'kg','kg':'kg','کلو':'kg','کلوگرام':'kg','किलो':'kg',
+ 'gram':'gram','grams':'gram','g':'gram','گرام':'gram','ग्राम':'gram',
+ 'liter':'liter','litre':'liter','لیٹر':'liter','लीटर':'liter',
+ 'packet':'packet','pack':'packet','پیکٹ':'packet','पैकेट':'packet',
+ 'dozen':'dozen','darjan':'dozen','درجن':'dozen','दर्जन':'dozen'
+};
+function digitize(s){
+ const ur='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩',hi='०१२३४५६७८९';
+ return s.replace(/[۰-۹٠-٩०-९]/g,c=>String(ur.includes(c)?ur.indexOf(c):ar.includes(c)?ar.indexOf(c):hi.indexOf(c)));
+}
+function nval(t){let k=t.toLowerCase().replace(/[.,]/g,'');if(numWords[k]!=null)return numWords[k];let n=Number(k);return Number.isFinite(n)&&k!==''?n:null}
+function parseSegment(segment){
+ let s=digitize(segment.toLowerCase()).replace(/[،,؛;]/g,' ').replace(/روپے|روپیہ|rs\.?|pkr|rupay|rupaye|rupees|रुपये|रुपए/g,' ').replace(/\s+/g,' ').trim();
+ let tokens=s.split(' ').filter(Boolean);if(!tokens.length)return null;
+ // Last numeric token is the unit price.
+ let pi=-1,price=null;
+ for(let i=tokens.length-1;i>=0;i--){let v=nval(tokens[i]);if(v!==null){pi=i;price=v;break}}
+ if(pi<0)return null;
+ let qty=1,unit='pcs',qi=-1,ui=-1;
+ for(let i=0;i<pi;i++)if(unitMap[tokens[i]]){ui=i;unit=unitMap[tokens[i]];if(i>0){let v=nval(tokens[i-1]);if(v!==null){qty=v;qi=i-1}}break}
+ if(qi<0&&pi>0){let v=nval(tokens[0]);if(v!==null){qty=v;qi=0}}
+ const skip=new Set([pi]);if(qi>=0)skip.add(qi);if(ui>=0)skip.add(ui);
+ let name=tokens.filter((t,i)=>!skip.has(i)).join(' ').trim();
+ // Remove filler words.
+ name=name.replace(/\b(ka|ki|ke|wala|wali|waala|waali|rupees?)\b/g,' ').replace(/\s+/g,' ').trim();
+ if(!name)return null;
+ return {name,qty,unit,price};
+}
+function parseSpeech(text){
+ // Split on pauses/punctuation; support several items in one utterance.
+ let parts=text.split(/[،,;؛.]/).map(x=>x.trim()).filter(Boolean),parsed=[];
+ for(let p of parts){let x=parseSegment(p);if(x)parsed.push(x)}
+ if(!parsed.length){let x=parseSegment(text);if(x)parsed.push(x)}
+ return parsed;
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,busy=false;
+if(SR){
+ rec=new SR();rec.lang='ur-PK';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=3;
+ rec.onstart=()=>{$('mic').classList.add('listening');$('status').textContent='Sun raha hoon… ab saman aur rate boliye.'};
+ rec.onresult=e=>{
+  let best=e.results[0][0].transcript,parsed=parseSpeech(best);
+  if(!parsed.length){$('status').textContent='Samajh nahi aaya. Dobara mic dabayein aur misal ki tarah bolein: ek kilo cheeni 130 rupay.';return}
+  parsed.forEach(x=>add(x.name,x.qty,x.unit,x.price));
+  $('status').textContent='Bill mein '+parsed.length+' item shamil ho gaye. Aap mazeed saman bolne ke liye mic dobara daba sakte hain.';
+ };
+ rec.onerror=e=>{$('status').textContent='Mic error: '+e.error+'. Chrome mein microphone permission allow karein. Agar phir bhi na chale to is browser mein voice typing supported nahi.'};
+ rec.onend=()=>{$('mic').classList.remove('listening');busy=false};
+ $('mic').onclick=()=>{if(busy)return;try{busy=true;rec.start()}catch(e){busy=false;$('status').textContent='Mic start nahi hua. Page refresh karke mic permission check karein.'}};
+}else{$('mic').disabled=true;$('status').textContent='Is browser mein voice recognition supported nahi. Android par Google Chrome mein website khol kar mic use karein.'}
+render();
+</script>
+</body></html>
